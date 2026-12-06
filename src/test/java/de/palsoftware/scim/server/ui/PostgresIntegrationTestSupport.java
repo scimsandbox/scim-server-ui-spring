@@ -2,12 +2,12 @@ package de.palsoftware.scim.server.ui;
 
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 public abstract class PostgresIntegrationTestSupport {
 
     @SuppressWarnings("resource")
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17-alpine3.23")
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine3.23")
             .withDatabaseName("scimplayground")
             .withUsername("scim_playground")
             .withPassword("scim_playground");

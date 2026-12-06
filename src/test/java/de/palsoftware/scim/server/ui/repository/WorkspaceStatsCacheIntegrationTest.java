@@ -1,15 +1,13 @@
 package de.palsoftware.scim.server.ui.repository;
 
-import de.palsoftware.scim.server.ui.PostgresIntegrationTestSupport;
+import de.palsoftware.scim.server.ui.config.WorkspaceStatsCacheConfig;
 import de.palsoftware.scim.server.ui.model.Workspace;
 import de.palsoftware.scim.server.ui.service.WorkspaceService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import de.palsoftware.scim.server.ui.TestClientRegistrationConfig;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -25,18 +23,17 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@Import(TestClientRegistrationConfig.class)
-@SpringBootTest
+@SpringBootTest(classes = {
+        WorkspaceStatsCacheConfig.class,
+        WorkspaceStatsRepository.class,
+        WorkspaceService.class
+})
 @ActiveProfiles("test")
 @TestPropertySource(properties = {
-        "AUTH0_CLIENT_ID=test-client",
-        "AUTH0_CLIENT_SECRET=test-secret",
-        "AUTH0_REDIRECT_URI=https://ui.scimsandbox.net/login/oauth2/code/auth0",
-        "AUTH0_ISSUER_URI=https://test.auth0.com/",
-        "APP_WEBSITE_URL=https://website.example.test",
-        "app.stats.cache-ttl=PT5M"
+        "app.stats.cache-ttl=PT5M",
+        "app.token.default-validity=P30D"
 })
-class WorkspaceStatsCacheIntegrationTest extends PostgresIntegrationTestSupport {
+class WorkspaceStatsCacheIntegrationTest {
 
 
     @MockitoBean

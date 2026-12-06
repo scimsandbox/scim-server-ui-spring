@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -38,7 +38,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -61,7 +60,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SecurityFilterChainTest extends PostgresIntegrationTestSupport {
 
     private static final String SAVED_REQUEST = "SPRING_SECURITY_SAVED_REQUEST";
-    private static final String LOGIN_URL_PATTERN = "**/oauth2/authorization/auth0";
+    private static final String LOGIN_URL = "/oauth2/authorization/auth0";
 
     @Autowired
     private MockMvc mockMvc;
@@ -86,7 +85,7 @@ class SecurityFilterChainTest extends PostgresIntegrationTestSupport {
     void unauthenticatedPageNavigation_redirectsToIdentityProvider() throws Exception {
         mockMvc.perform(get("/workspaces/" + UUID.randomUUID()).accept(MediaType.TEXT_HTML))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern(LOGIN_URL_PATTERN));
+                .andExpect(redirectedUrl(LOGIN_URL));
     }
 
     /**
@@ -98,11 +97,11 @@ class SecurityFilterChainTest extends PostgresIntegrationTestSupport {
     void unauthenticatedRootRequest_redirectsEvenWithoutAnHtmlAcceptHeader() throws Exception {
         mockMvc.perform(get("/").accept(MediaType.ALL))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern(LOGIN_URL_PATTERN));
+                .andExpect(redirectedUrl(LOGIN_URL));
 
         mockMvc.perform(get("/"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern(LOGIN_URL_PATTERN));
+                .andExpect(redirectedUrl(LOGIN_URL));
     }
 
     @Test
@@ -272,7 +271,7 @@ class SecurityFilterChainTest extends PostgresIntegrationTestSupport {
                         .session(legacySession)
                         .accept(MediaType.TEXT_HTML))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern(LOGIN_URL_PATTERN));
+                .andExpect(redirectedUrl(LOGIN_URL));
 
         assertThat(legacySession.isInvalid()).isTrue();
     }

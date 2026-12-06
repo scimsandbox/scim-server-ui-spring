@@ -1,10 +1,10 @@
 package de.palsoftware.scim.server.ui.utils;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import de.palsoftware.scim.server.ui.model.ScimRequestLog;
 
 import java.nio.ByteBuffer;
@@ -31,7 +31,7 @@ public final class LogResponseMapper {
     private static final String PROXY_AUTH_HEADER_NAME = "proxy-authorization";
     private static final String BEARER_SCHEME = "Bearer";
     private static final String BASIC_SCHEME = "Basic";
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
 
     private static final Set<String> SENSITIVE_KEYS = Set.of(
             "password",
@@ -68,12 +68,12 @@ public final class LogResponseMapper {
         String trimmed = body.trim();
         if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
             try {
-                JsonNode root = OBJECT_MAPPER.readTree(body);
+                JsonNode root = JSON_MAPPER.readTree(body);
                 if (redactJsonNode(root)) {
-                    return OBJECT_MAPPER.writeValueAsString(root);
+                    return JSON_MAPPER.writeValueAsString(root);
                 }
                 return body;
-            } catch (JsonProcessingException ex) {
+            } catch (JacksonException ex) {
                 // Fall through to text-level redaction when payload is malformed JSON or mixed HTTP dump.
             }
         }
@@ -88,22 +88,22 @@ public final class LogResponseMapper {
         if (node instanceof ObjectNode objectNode) {
             JsonNode pathNode = objectNode.get("path");
             boolean passwordPatchOp = pathNode != null
-                    && pathNode.isTextual()
-                    && isPasswordPatchPath(pathNode.asText());
+                    && pathNode.isString()
+                    && isPasswordPatchPath(pathNode.asString());
 
             for (Map.Entry<String, JsonNode> entry : objectNode.properties()) {
                 String fieldName = entry.getKey();
                 JsonNode valueNode = entry.getValue();
                 if (isSensitiveKey(fieldName) || (passwordPatchOp && "value".equalsIgnoreCase(fieldName))) {
                     if (valueNode != null && !valueNode.isNull()) {
-                        entry.setValue(objectNode.textNode(REDACTED));
+                        entry.setValue(objectNode.stringNode(REDACTED));
                         mutated = true;
                     }
-                } else if (valueNode != null && valueNode.isTextual()) {
-                    String text = valueNode.asText();
+                } else if (valueNode != null && valueNode.isString()) {
+                    String text = valueNode.asString();
                     String scrubbed = redactInlineAuthTokens(text);
                     if (!scrubbed.equals(text)) {
-                        entry.setValue(objectNode.textNode(scrubbed));
+                        entry.setValue(objectNode.stringNode(scrubbed));
                         mutated = true;
                     }
                 } else if (redactJsonNode(valueNode)) {
@@ -113,11 +113,11 @@ public final class LogResponseMapper {
         } else if (node instanceof ArrayNode arrayNode) {
             for (int i = 0; i < arrayNode.size(); i++) {
                 JsonNode element = arrayNode.get(i);
-                if (element != null && element.isTextual()) {
-                    String text = element.asText();
+                if (element != null && element.isString()) {
+                    String text = element.asString();
                     String scrubbed = redactInlineAuthTokens(text);
                     if (!scrubbed.equals(text)) {
-                        arrayNode.set(i, arrayNode.textNode(scrubbed));
+                        arrayNode.set(i, arrayNode.stringNode(scrubbed));
                         mutated = true;
                     }
                 } else if (redactJsonNode(element)) {
