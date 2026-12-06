@@ -33,8 +33,7 @@ import static org.mockito.Mockito.when;
         "app.stats.cache-ttl=PT5M",
         "app.token.default-validity=P30D"
 })
-class WorkspaceStatsCacheIntegrationTest {
-
+class WorkspaceStatsCacheTest {
 
     @MockitoBean
     private WorkspaceRepository workspaceRepository;
